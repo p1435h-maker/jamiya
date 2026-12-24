@@ -262,7 +262,7 @@ input.flt{margin-bottom:8px;padding:9px 12px}
 <div class="app">
   <nav class="tabs" id="tabs" aria-label="الأقسام"></nav>
   <header class="top">
-    <div class="brand"><div class="logo" aria-hidden="true">ج</div><div><h1>جمعية البيت <span class="pill acc" title="رقم الإصدار" style="font-family:var(--font-body);font-size:12px;vertical-align:middle">إصدار 18</span></h1><div class="sync" id="sync"><span class="dot"></span><span>جارٍ الاتصال…</span></div></div></div>
+    <div class="brand"><div class="logo" aria-hidden="true">ج</div><div><h1>جمعية البيت <span class="pill acc" title="رقم الإصدار" style="font-family:var(--font-body);font-size:12px;vertical-align:middle">إصدار 19</span></h1><div class="sync" id="sync"><span class="dot"></span><span>جارٍ الاتصال…</span></div></div></div>
     <button class="btn sm" id="themeBtn" type="button" aria-label="المظهر والألوان">المظهر</button>
   </header>
   <main id="view"><div class="card empty">جارٍ تحميل بيانات الجمعية…</div></main>
@@ -552,7 +552,12 @@ function txRow(t){
   return '<button type="button" class="tx k-'+esc(t.kind)+'" data-tx="'+esc(t.id)+'"><span class="ic">'+svg(t.kind)+'</span><span><span class="t1">'+txTitle(t)+'</span><br><span class="t2">'+(sub.join(' · ')||'&nbsp;')+'</span></span><span class="amt '+sign+'"><span class="num">'+pre+fmt(t.amount)+'</span></span></button>';
 }
 
-function qPaidText(x){var t=r2(x.dep+x.onb),d=r2(t-x.q);return 'دفع '+fmt(t)+(d>0.005?' · زيادة '+fmt(d):d<-0.005?' · ناقص '+fmt(-d):'');}
+function qUse(x){var d=r2(x.dep+x.onb-x.q);return d<-0.005?Math.min(Math.max(0,x.open||0),-d):0;}
+function qRest(x){return Math.max(0,r2(x.q-x.dep-x.onb-qUse(x)));}
+function qPaidText(x){var t=r2(x.dep+x.onb),d=r2(t-x.q),u=qUse(x),rest=qRest(x);
+  if(d>0.005)return 'دفع '+fmt(t)+' · زيادة '+fmt(d);
+  if(d>-0.005)return 'دفع '+fmt(t);
+  return (t>0?'دفع '+fmt(t):'')+(u?(t>0?' + ':'')+fmt(u)+' من رصيده':'')+(rest>0.005?' · ناقص '+fmt(rest):'');}
 function qPill(x){
   if(x.state==='paid'||x.state==='covered'||x.state==='partial'){
     var tip=(x.dep?'حوّل للحساب '+fmt(x.dep):'')+(x.dep&&x.onb?' و':'')+(x.onb?'دفع نيابة '+fmt(x.onb):'');
@@ -567,7 +572,8 @@ function quickStatus(c){
     var dep=c.tx.filter(function(t){return t.kind==='deposit'&&t.member===m.id;}).reduce(function(s,t){return s+(+t.amount||0);},0);
     var ex=((monthDoc(c.id)||{}).exempt||[]).indexOf(m.id)>=0;
     var onb=c.tx.filter(function(t){return t.kind==='onbehalf'&&t.member===m.id;}).reduce(function(s,t){return s+(+t.amount||0);},0);
-    var state=ex?'exempt':(q>0&&dep>=q)?'paid':(q>0&&dep+onb>=q)?'covered':(dep+onb>0)?'partial':(p.open-q>=0?'credit':'due');
+    var cr=Math.max(0,p.open||0);
+    var state=ex?'exempt':(q>0&&dep>=q)?'paid':(q>0&&dep+onb>=q)?'covered':(dep+onb>0)?((q>0&&dep+onb+cr>=q-0.005)?'covered':'partial'):(p.open-q>=0?'credit':'due');
     return {m:m,state:state,dep:dep,onb:onb,q:q,open:p.open};
   });
 }
@@ -825,7 +831,7 @@ function quickSheet(mid,openForm){
   var html='<div class="sheet-h"><div class="brand">'+av(m)+'<div><h2>'+esc(m.name)+' · '+esc(shortMonth(S.sel))+'</h2><div class="small muted">رصيده: '+balPill(p.open)+' ← بعد الشهر: '+balPill(p.close)+'</div></div></div><button type="button" class="x" data-close aria-label="إغلاق">×</button></div>'+
     (isLocked(S.sel)?'<div class="note small">الشهر مقفل. افتحه للتعديل من صفحة الشهر.</div>':'')+
     '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">'+
-      (ex?'<span></span>':(x.state==='paid'||x.state==='covered')?'<button type="button" class="btn" disabled style="min-height:48px">القطة مدفوعة ✓</button>':btn('qPay','دفع القطة '+fmt(q),'pri'))+btn('qDep','حوّل للجمعية مبلغاً آخر')+
+      (ex?'<span></span>':(x.state==='paid'||x.state==='covered')?'<button type="button" class="btn" disabled style="min-height:48px">القطة مدفوعة ✓</button>':btn('qPay',x.state==='partial'?'أكمل القطة '+fmt(qRest(x)):'دفع القطة '+fmt(q),'pri'))+btn('qDep','حوّل للجمعية مبلغاً آخر')+
       btn('qOnb','دفع نيابة عن الجمعية')+btn('qPout','حوّلت له الجمعية')+
     '</div><div id="qForm"></div>'+
     '<div style="border-top:1px solid var(--line);padding-top:6px"><h3 style="margin:6px 0 2px">ما سُجّل له هذا الشهر</h3>'+
@@ -839,7 +845,7 @@ function quickSheet(mid,openForm){
   openSheet(html,function(el){
     el.querySelectorAll('[data-qtx]').forEach(function(b){b.addEventListener('click',function(){var t=S.tx.filter(function(y){return y.id===b.getAttribute('data-qtx');})[0];if(t)entrySheet(t,null,function(){quickSheet(mid);});});});
     var pay=el.querySelector('#qPay');if(pay)pay.addEventListener('click',function(){pay.disabled=true;
-      S.db.collection('tx').doc().set({month:S.sel,kind:'deposit',member:mid,amount:q,note:'القطة',seq:Date.now(),createdAt:new Date().toISOString(),by:S.uid||''}).then(function(){closeSheet();}).catch(function(e){pay.disabled=false;toast(errMsg(e));});});
+      S.db.collection('tx').doc().set({month:S.sel,kind:'deposit',member:mid,amount:(x.state==='partial'?qRest(x):q),note:(x.state==='partial'?'إكمال القطة':'القطة'),seq:Date.now(),createdAt:new Date().toISOString(),by:S.uid||''}).then(function(){closeSheet();}).catch(function(e){pay.disabled=false;toast(errMsg(e));});});
     var forms={qDep:['deposit','حوّل للجمعية','مثال: تسديد دين، جزء من القطة'],qOnb:['onbehalf','دفع نيابة عن الجمعية','البيان: راتب العامل، فاتورة…'],qPout:['payout','حوّلت له الجمعية','السبب: سلفة، تسديد له']};
     function showForm(key){
       var f=forms[key],box=el.querySelector('#qForm');
@@ -2149,7 +2155,7 @@ function healthCard(){
 
 // ===== باقي قطة الشهر ورسالة التذكير =====
 function dueList(c){
-  return quickStatus(c).filter(function(x){return x.state==='due'||x.state==='partial';}).map(function(x){return {m:x.m,x:x,rem:r2(x.q-(x.dep+x.onb))};});
+  return quickStatus(c).filter(function(x){return x.state==='due'||x.state==='partial';}).map(function(x){return {m:x.m,x:x,rem:qRest(x)};});
 }
 function dueCard(c){
   if(!S.canWrite||isLocked(c.id))return '';
@@ -2158,7 +2164,7 @@ function dueCard(c){
   if(!rest.length)return '<div class="note good">✓ اكتملت قطة '+esc(shortMonth(c.id))+': دفع الجميع.</div>';
   return '<section class="card"><div class="card-h"><div><h2>باقي قطة '+esc(shortMonth(c.id))+'</h2><div class="small muted">دفع '+done+' من '+qs.length+' · القطة '+N(q)+' · اضغط الاسم لتسجيل دفعته</div></div><button type="button" class="btn sm" id="remind">رسالة تذكير</button></div>'+
     '<div class="prog" aria-hidden="true"><i style="width:'+Math.round(done/qs.length*100)+'%"></i></div>'+
-    '<div class="mlist">'+rest.map(function(r){return '<button type="button" class="mrow" data-duem="'+esc(r.m.id)+'">'+av(r.m)+'<div>'+esc(r.m.name)+'<div class="small muted">'+(r.x.state==='partial'?esc(qPaidText(r.x)):'لم يدفع بعد')+'</div></div><div class="amt"><span class="pill '+(r.x.state==='partial'?'gold':'neg')+'">باقي '+fmt(r.rem)+'</span></div></button>';}).join('')+'</div></section>';
+    '<div class="mlist">'+rest.map(function(r){return '<button type="button" class="mrow" data-duem="'+esc(r.m.id)+'">'+av(r.m)+'<div>'+esc(r.m.name)+'<div class="small muted">'+(r.x.state==='partial'||qUse(r.x)?esc(qPaidText(r.x)):'لم يدفع بعد')+'</div></div><div class="amt"><span class="pill '+(r.x.state==='partial'?'gold':'neg')+'">باقي '+fmt(r.rem)+'</span></div></button>';}).join('')+'</div></section>';
 }
 function remindSheet(c){
   var rest=dueList(c),q=monthQ(c.id);
