@@ -236,7 +236,7 @@ svg.line text{fill:var(--muted);font-size:11px;font-family:var(--font-body)}
 <div class="app">
   <nav class="tabs" id="tabs" aria-label="الأقسام"></nav>
   <header class="top">
-    <div class="brand"><div class="logo" aria-hidden="true">ج</div><div><h1>جمعية البيت <span class="pill acc" title="رقم الإصدار" style="font-family:var(--font-body);font-size:12px;vertical-align:middle">إصدار 16</span></h1><div class="sync" id="sync"><span class="dot"></span><span>جارٍ الاتصال…</span></div></div></div>
+    <div class="brand"><div class="logo" aria-hidden="true">ج</div><div><h1>جمعية البيت <span class="pill acc" title="رقم الإصدار" style="font-family:var(--font-body);font-size:12px;vertical-align:middle">إصدار 17</span></h1><div class="sync" id="sync"><span class="dot"></span><span>جارٍ الاتصال…</span></div></div></div>
     <button class="btn sm" id="themeBtn" type="button" aria-label="المظهر والألوان">المظهر</button>
   </header>
   <main id="view"><div class="card empty">جارٍ تحميل بيانات الجمعية…</div></main>
@@ -1709,8 +1709,8 @@ function bindSetup(){
 function ago(t){if(!t)return 'لم يحدث بعد';var s=Math.round((Date.now()-t)/1000);if(s<60)return 'قبل لحظات';var m=Math.round(s/60);if(m<60)return 'قبل '+m+' دقيقة';var h=Math.round(m/60);if(h<48)return 'قبل '+h+' ساعة';return 'قبل '+Math.round(h/24)+' يوم';}
 function syncText(i){
   if(!Store.st.pw)return 'المزامنة متوقفة على هذا الجهاز';
-  var base={live:'متصل بالتمرير',connecting:'جارٍ الاتصال…',offline:'بدون إنترنت — التغييرات محفوظة هنا وتُرسل لاحقاً',error:'تعذّر الاتصال بخدمة التمرير',off:'متوقف'}[i.state]||'';
-  if(i.out)base+=' · بانتظار الإرسال: '+i.out;
+  var base={live:'متزامن',connecting:'جارٍ الاتصال…',offline:'بدون إنترنت — التغييرات محفوظة هنا وتُرسل لاحقاً',error:'تعذّر الوصول لخادم المزامنة، سيُعاد تلقائياً',off:'متوقف'}[i.state]||'';
+  if(i.out)base+=' · تغييرات بانتظار الإرسال';
   return base;
 }
 function setSync(){
@@ -1721,11 +1721,11 @@ function setSync(){
 function syncCard(){
   var i=Sync.info(),st=Store.st;
   var peers=Object.keys(i.peers).map(function(k){var p=i.peers[k];return '<div class="row" style="justify-content:space-between"><span>'+esc(p.name||'جهاز')+'</span><span class="small muted">آخر ظهور '+esc(ago(p.seen))+'</span></div>';}).join('');
-  return '<section class="card" style="display:grid;gap:10px"><div class="card-h" style="margin:0"><div><h2>المزامنة بين الأجهزة</h2><div class="small muted">عبر ntfy.sh المجانية: البيانات مشفّرة بكلمة سر العائلة، وتُحذف من خادمهم بعد 12 ساعة. النسخة الكاملة تبقى على أجهزتك فقط.</div></div>'+(st.pw?'<button type="button" class="btn sm pri" id="syncNow">زامن الآن</button>':'')+'</div>'+
+  return '<section class="card" style="display:grid;gap:10px"><div class="card-h" style="margin:0"><div><h2>المزامنة بين الأجهزة</h2><div class="small muted">عبر خادمك الخاص على Cloudflare: البيانات مشفّرة بكلمة سر العائلة، والخادم يحفظ فقط ما لم يستلمه الجهاز الآخر بعد. النسخة الكاملة تبقى على أجهزتك.</div></div>'+(st.pw?'<button type="button" class="btn sm pri" id="syncNow">زامن الآن</button>':'')+'</div>'+
   '<div class="small">'+esc(syncText(i))+'</div>'+
   (st.pw?'<div class="small muted">آخر استلام: '+esc(ago(i.lastRx))+' · آخر إرسال: '+esc(ago(i.lastTx))+' · رمز القناة: <span class="num">'+esc((i.topic||'').slice(2,8))+'</span> (يجب أن يتطابق على كل الأجهزة)</div>':'')+
   '<div style="display:grid;gap:6px"><div class="small muted">الأجهزة الأخرى التي ظهرت:</div>'+(peers||'<div class="small muted">لا يوجد بعد</div>')+'</div>'+
-  '<div class="note small">لو لم تفتح الجهاز الآخر خلال 12 ساعة، لا تقلق: افتح هذا الجهاز مرة ثانية فيعيد إرسال تغييراته تلقائياً.</div>'+
+  '<div class="note small">التغييرات تنتظر في خادمك حتى يفتح الجهاز الآخر، ولو بعد أيام.</div>'+
   '<div style="display:grid;gap:8px;border-top:1px solid var(--line);padding-top:10px"><label class="f">اسم هذا الجهاز<input type="text" id="devName" value="'+esc(st.name||'')+'"></label><label class="f">كلمة سر العائلة<input type="text" id="devPw" value="'+esc(st.pw||'')+'" dir="auto" autocomplete="off" placeholder="اتركها فارغة لإيقاف المزامنة"></label><button type="button" class="btn" id="devSave">حفظ</button></div></section>';
 }
 function bindSyncCard(){
@@ -1735,7 +1735,7 @@ function bindSyncCard(){
     var st=Store.st;var nm=document.getElementById('devName').value.trim();var pw=document.getElementById('devPw').value.trim();
     if(pw&&pw.length<8){toast('كلمة السر 8 أحرف على الأقل');return;}
     st.name=nm||st.name;
-    if(pw!==st.pw){Sync.stop();st.pw=pw;st.lastId='';st.seen=[];st.peers={};st.outbox=[];st.sentUpTo=0;st.batches={};Store.saveNow();if(pw)Sync.start();}
+    if(pw!==st.pw){Sync.stop();st.pw=pw;st.peers={};st.pushedSig='';Store.saveNow();if(pw)Sync.start();}
     else Store.saveNow();
     toast('تم الحفظ');render();
   });
@@ -1792,10 +1792,11 @@ var Store=(function(){
   return {st:st,db:db,write:write,merge:merge,view:view,changed:changed,save:save,saveNow:saveNow,importSeed:importSeed,rid:rid,on:function(f){listeners.push(f);}};
 })();
 
-// ===== التمرير عبر ntfy.sh (مشفّر، والرسائل تُحذف من الخادم بعد 12 ساعة) =====
+// ===== المزامنة عبر خادمك على Cloudflare (مشفّرة؛ ملف لكل جهاز يحمل فقط ما ينقص الأجهزة الأخرى) =====
 var Sync=(function(){
-  var NTFY='https://ntfy.sh/';try{if(localStorage.getItem('jb-ntfy-test'))NTFY=localStorage.getItem('jb-ntfy-test');}catch(e){}var st=Store.st;
-  var key=null,topic='',es=null,state='off',flushing=false,ownT=0,lastHello=0,queue=Promise.resolve();
+  var URL='https://jamiya-sync.p1435h.workers.dev';try{if(localStorage.getItem('jb-sync-test'))URL=localStorage.getItem('jb-sync-test');}catch(e){}
+  var st=Store.st;
+  var key=null,topic='',state='off',busy=false,again=false,pushT=0,pollT=0,lastSig='',startedAt=0;
   var te=new TextEncoder(),td=new TextDecoder();
   function b64(u8){var s='';for(var i=0;i<u8.length;i+=8192)s+=String.fromCharCode.apply(null,u8.subarray(i,i+8192));return btoa(s);}
   function unb64(s){var b=atob(s),u=new Uint8Array(b.length);for(var i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u;}
@@ -1824,106 +1825,70 @@ var Sync=(function(){
       return JSON.parse(td.decode(raw));
     }catch(e){return null;}
   }
-  function setState(s){state=s;render();}
-  // ---- الإرسال ----
-  function enqueue(msgs){msgs.forEach(function(m){st.outbox.push(m);});if(st.outbox.length>400)st.outbox=st.outbox.slice(-400);Store.save();flush();}
-  async function flush(){
-    if(flushing||!topic)return;flushing=true;
-    try{
-      while(st.outbox.length){
-        var r;try{r=await fetch(NTFY+topic,{method:'POST',body:st.outbox[0]});}catch(e){setState('offline');break;}
-        if(r.status===429){await new Promise(function(res){setTimeout(res,6000);});continue;}
-        if(!r.ok){setState('error');break;}
-        st.outbox.shift();st.lastTx=Date.now();Store.save();
-        await new Promise(function(res){setTimeout(res,350);});
-      }
-    }finally{flushing=false;render();}
+  function setState(s){if(state!==s){state=s;render();}}
+  function devOk(){return /^[a-z0-9]{4,40}$/.test(st.dev);}
+  // ما ينقص كل جهاز آخر حسب ما أعلنه أنه يملكه
+  function buildFile(){
+    var peers=st.peers||{},need={},base={};
+    Object.keys(peers).forEach(function(pid){var pv=peers[pid].vv||{};base[pid]=pv;
+      Object.keys(st.recs).forEach(function(id){var r=st.recs[id];if(r&&r.o&&r.u>(pv[r.o]||0))need[id]=r;});});
+    var recs=Object.keys(need).sort().map(function(id){return [id,need[id]];});
+    var sig=JSON.stringify([st.name||'',st.vv,recs.map(function(e){return e[0]+':'+e[1].u;})]);
+    return {sig:sig,obj:{f:st.dev,nm:st.name||'',vv:st.vv,base:base,r:recs,at:Date.now()}};
   }
-  async function sendBatch(o,since,upTo,entries){
-    if(!key)return;
-    var bid=Store.rid();
-    async function split(g){var b=await seal({t:'chg',f:st.dev,o:o,s:since,up:upTo,b:bid,p:0,n:0,r:g});if(b.length<=3700||g.length<=1)return [g];var h=Math.ceil(g.length/2);return (await split(g.slice(0,h))).concat(await split(g.slice(h)));}
-    var groups=entries.length?await split(entries):[[]];
-    var msgs=[];for(var i=0;i<groups.length;i++)msgs.push(await seal({t:'chg',f:st.dev,o:o,s:since,up:upTo,b:bid,p:i,n:groups.length,r:groups[i]}));
-    enqueue(msgs);
-  }
-  function entriesOf(o,after){return Object.keys(st.recs).filter(function(id){var r=st.recs[id];return r.o===o&&r.u>after;}).map(function(id){return [id,st.recs[id]];});}
-  function scheduleOwn(){if(!key)return;clearTimeout(ownT);ownT=setTimeout(sendOwn,1200);}
-  function sendOwn(){var up=st.vv[st.dev]||0,since=st.sentUpTo||0;if(up<=since)return;st.sentUpTo=up;Store.save();sendBatch(st.dev,since,up,entriesOf(st.dev,since));}
-  async function hello(force){
-    if(!key)return;if(!force&&Date.now()-lastHello<60000)return;lastHello=Date.now();
-    enqueue([await seal({t:'hello',f:st.dev,nm:st.name||'',vv:st.vv,at:Date.now()})]);
-  }
-  // ---- الاستلام ----
-  function respond(x){
-    var mine=st.vv,theirs=x.vv||{},need=false;
-    Object.keys(mine).forEach(function(o){var a=mine[o]||0,b=theirs[o]||0;if(a>b)sendBatch(o,b,a,entriesOf(o,b));});
-    Object.keys(theirs).forEach(function(o){if((theirs[o]||0)>(mine[o]||0))need=true;});
-    if(need)hello(false);
-  }
-  async function onMsg(m){
-    if(!m||m.event!=='message'||!m.id)return;
-    if(st.seen.indexOf(m.id)>=0)return;
-    st.seen.push(m.id);if(st.seen.length>400)st.seen=st.seen.slice(-400);st.lastId=m.id;
-    var x=await unseal(m.message);
-    if(!x||!x.f||x.f===st.dev){Store.save();return;}
-    st.lastRx=Date.now();
-    var p=st.peers[x.f]||(st.peers[x.f]={});p.seen=Date.now();
-    if(x.t==='hello'){p.name=x.nm||p.name||'';p.vv=x.vv||{};respond(x);}
-    else if(x.t==='chg'&&Array.isArray(x.r)){
-      x.r.forEach(function(e){if(Array.isArray(e))Store.merge(e[0],e[1]);});
-      var B=st.batches[x.b]||(st.batches[x.b]={o:x.o,s:x.s,up:x.up,n:x.n,got:{},at:Date.now()});
-      B.got[x.p]=1;
-      if(Object.keys(B.got).length>=B.n){if((st.vv[B.o]||0)>=B.s)st.vv[B.o]=Math.max(st.vv[B.o]||0,B.up);delete st.batches[x.b];}
-      if(x.o===st.dev){/* لا شيء */}
-      if(x.o&&p.vv){/* الطرف الآخر يملك هذا على الأقل */p.vv[x.o]=Math.max(p.vv[x.o]||0,x.up);}
+  async function pull(){
+    var r=await fetch(URL+'/t/'+topic,{cache:'no-store'});
+    if(!r.ok)throw new Error('http '+r.status);
+    var j=await r.json(),changed=false;
+    var devs=j.devices||{};
+    for(var id in devs){
+      if(id===st.dev)continue;
+      var x=await unseal(devs[id]);if(!x||x.f!==id)continue;
+      var p=st.peers[id]||(st.peers[id]={});
+      p.name=x.nm||p.name||'';p.seen=x.at||Date.now();p.vv=x.vv||{};
+      (x.r||[]).forEach(function(e){if(Array.isArray(e)&&Store.merge(e[0],e[1]))changed=true;});
+      var b=x.base&&x.base[st.dev];
+      if(b){Object.keys(x.vv||{}).forEach(function(o){if((st.vv[o]||0)>=(b[o]||0)&&(x.vv[o]||0)>(st.vv[o]||0)){st.vv[o]=x.vv[o];changed=true;}});}
+      st.lastRx=Date.now();
     }
-    Object.keys(st.batches).forEach(function(k){if(Date.now()-st.batches[k].at>86400000)delete st.batches[k];});
-    Store.changed();
+    // أجهزة اختفت من الخادم (انتهت مدتها): لا ننتظرها
+    Object.keys(st.peers).forEach(function(id){if(!devs[id]&&Date.now()-(st.peers[id].seen||0)>5*86400000)delete st.peers[id];});
+    if(changed)Store.changed();else Store.save();
   }
-  function handle(m){queue=queue.then(function(){return onMsg(m);}).catch(function(){});return queue;}
-  async function poll(){
-    var r=await fetch(NTFY+topic+'/json?poll=1&since='+(st.lastId||'all'));
-    if(!r.ok)throw new Error('poll');
-    var lines=(await r.text()).split('\n');
-    for(var i=0;i<lines.length;i++){if(!lines[i].trim())continue;try{await handle(JSON.parse(lines[i]));}catch(e){}}
+  async function push(force){
+    var f=buildFile();
+    if(!force&&f.sig===lastSig&&st.pushedSig===f.sig)return;
+    var body=await seal(f.obj);
+    var r=await fetch(URL+'/t/'+topic+'/'+st.dev,{method:'PUT',body:body,headers:{'Content-Type':'text/plain'}});
+    if(!r.ok)throw new Error('http '+r.status);
+    lastSig=f.sig;st.pushedSig=f.sig;st.lastTx=Date.now();st.dirty=false;Store.save();
   }
-  function live(){
-    if(es)es.close();
-    es=new EventSource(NTFY+topic+'/sse?since='+(st.lastId||'all'));
-    es.onopen=function(){setState('live');};
-    es.onmessage=function(e){try{handle(JSON.parse(e.data));}catch(x){}};
-    es.onerror=function(){if(state!=='off')setState(navigator.onLine?'connecting':'offline');};
+  async function cycle(forcePush){
+    if(!key)return;
+    if(busy){again=true;return;}
+    busy=true;
+    try{
+      if(!navigator.onLine){setState('offline');return;}
+      await pull();await push(forcePush);setState('live');
+    }catch(e){setState(navigator.onLine?'error':'offline');}
+    finally{busy=false;render();if(again){again=false;setTimeout(function(){cycle(false);},1500);}}
   }
-  function repostOwn(){
-    var me=st.dev,up=st.vv[me]||0;if(!up)return;
-    var ids=Object.keys(st.peers);var min=up;
-    if(!ids.length)min=0;else ids.forEach(function(i){var v=(st.peers[i].vv||{})[me]||0;if(v<min)min=v;});
-    if(min<up)sendBatch(me,min,up,entriesOf(me,min));
-    st.sentUpTo=Math.max(st.sentUpTo||0,up);Store.save();
-  }
+  function schedulePoll(){clearTimeout(pollT);if(!key)return;pollT=setTimeout(function(){if(!document.hidden)cycle(false).then(schedulePoll);else schedulePoll();},Date.now()-startedAt<90000?5000:20000);}
+  function scheduleOwn(){st.dirty=true;if(!key)return;clearTimeout(pushT);pushT=setTimeout(function(){cycle(false);},4000);}
   async function start(){
-    if(!st.pw){setState('off');return;}
-    setState('connecting');
+    if(!st.pw||!devOk()){setState('off');return;}
+    setState('connecting');startedAt=Date.now();
     try{var d=await derive(st.pw);key=d.key;topic=d.topic;}catch(e){setState('error');return;}
-    try{await poll();}catch(e){setState(navigator.onLine?'error':'offline');}
-    live();
-    await hello(true);
-    repostOwn();
-    if((st.vv[st.dev]||0)>(st.sentUpTo||0))sendOwn();
-    flush();
+    await cycle(true);schedulePoll();
   }
-  window.addEventListener('online',function(){if(key){flush();hello(false);}});
-  var hiddenAt=0;
-  document.addEventListener('visibilitychange',function(){
-    if(document.hidden){hiddenAt=Date.now();Store.saveNow();return;}
-    if(key&&Date.now()-hiddenAt>120000){poll().catch(function(){});hello(true);repostOwn();flush();}
-  });
-  async function syncNow(){if(!key){await start();return;}try{await poll();}catch(e){}await hello(true);repostOwn();flush();if(!es||es.readyState===2)live();}
-  function stop(){if(es)es.close();es=null;key=null;topic='';setState('off');}
+  window.addEventListener('online',function(){if(key)cycle(false);});
+  document.addEventListener('visibilitychange',function(){if(document.hidden){Store.saveNow();if(key&&st.dirty){clearTimeout(pushT);cycle(false);}}else if(key){startedAt=Date.now();cycle(false);schedulePoll();}});
+  async function syncNow(){if(!key){await start();return;}await cycle(true);}
+  function stop(){clearTimeout(pollT);clearTimeout(pushT);key=null;topic='';lastSig='';setState('off');}
   return {start:start,stop:stop,scheduleOwn:scheduleOwn,syncNow:syncNow,
-    info:function(){return {state:state,topic:topic,out:st.outbox.length,lastRx:st.lastRx,lastTx:st.lastTx,peers:st.peers};}};
+    info:function(){return {state:state,topic:topic,out:st.dirty?1:0,lastRx:st.lastRx,lastTx:st.lastTx,peers:st.peers};}};
 })();
+
 
 // ===== ربط الواجهة بالتخزين =====
 S.db=Store.db;S.uid=Store.st.dev;S.canWrite=true;S.confirmed=true;S.got={config:true,months:true,tx:true};
