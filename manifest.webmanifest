@@ -1,26 +1,17 @@
 {
- "name": "دفتر الدرجات — AboEliasEduApps-AEEA",
- "short_name": "دفتر الدرجات",
- "description": "رصد درجات الطلاب والكشوف — AboEliasEduApps-AEEA",
- "lang": "ar",
- "dir": "rtl",
- "start_url": "./",
- "scope": "./",
- "display": "standalone",
- "background_color": "#f4f5f1",
- "theme_color": "#0d7666",
- "icons": [
-  {
-   "src": "icon-192.png",
-   "sizes": "192x192",
-   "type": "image/png",
-   "purpose": "any maskable"
-  },
-  {
-   "src": "icon-512.png",
-   "sizes": "512x512",
-   "type": "image/png",
-   "purpose": "any maskable"
-  }
- ]
+  "name": "جمعية البيت",
+  "short_name": "جمعية البيت",
+  "description": "حسابات الجمعية العائلية لمصروفات البيت",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#EEF2EF",
+  "theme_color": "#0D6655",
+  "icons": [
+    {"src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+    {"src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
+    {"src": "icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ]
 }
