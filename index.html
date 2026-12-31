@@ -262,7 +262,7 @@ input.flt{margin-bottom:8px;padding:9px 12px}
 <div class="app">
   <nav class="tabs" id="tabs" aria-label="الأقسام"></nav>
   <header class="top">
-    <div class="brand"><div class="logo" aria-hidden="true">ج</div><div><h1>جمعية البيت <span class="pill acc" title="رقم الإصدار" style="font-family:var(--font-body);font-size:12px;vertical-align:middle">إصدار 20</span></h1><div class="sync" id="sync"><span class="dot"></span><span>جارٍ الاتصال…</span></div></div></div>
+    <div class="brand"><div class="logo" aria-hidden="true">ج</div><div><h1>جمعية البيت <span class="pill acc" title="رقم الإصدار" style="font-family:var(--font-body);font-size:12px;vertical-align:middle">إصدار 21</span></h1><div class="sync" id="sync"><span class="dot"></span><span>جارٍ الاتصال…</span></div></div></div>
     <button class="btn sm" id="themeBtn" type="button" aria-label="المظهر والألوان">المظهر</button>
   </header>
   <main id="view"><div class="card empty">جارٍ تحميل بيانات الجمعية…</div></main>
@@ -494,6 +494,20 @@ function doRender0(){
   if(same)Object.keys(vals).forEach(function(k){var i=document.getElementById(k);if(i&&i.value!==vals[k]&&!/^(eAmt)$/.test(k))i.value=vals[k];});
   if(fid&&same){var nf=document.getElementById(fid);if(nf){nf.focus();try{if(sel&&sel[0]!=null)nf.setSelectionRange(sel[0],sel[1]);}catch(e){}}}
 }
+// وصف تغيّر رصيد العضو منذ أول السنة الحالية (أو منذ أول شهر له فيها)
+function yearTrend(id,c){
+  var y=c.id.slice(0,4),f=null;
+  for(var i=0;i<S.calc.length;i++){var k=S.calc[i];if(k.id.slice(0,4)===y&&k.per[id]){f=k;break;}}
+  if(!f)return '';
+  var a=r2(f.per[id].open),v=r2(c.per[id].close),d=r2(v-a);if(Math.abs(d)<0.005)return '';
+  var when=f.id.slice(5)==='01'?'أول '+y:'بداية '+shortMonth(f.id)+' '+y;
+  var was=a>0.005?'له '+fmt(a):a<-0.005?'عليه '+fmt(-a):'متعادلاً';
+  var ch;
+  if(a>=-0.005&&v>=-0.005)ch=d>0?'زادت مستحقاته '+fmt(d):'نقصت مستحقاته '+fmt(-d);
+  else if(a<=0.005&&v<=0.005)ch=d<0?'زاد دينه '+fmt(-d):'نقص دينه '+fmt(d);
+  else ch=a<0?'سدّد دينه وصار له رصيد':'انتهت مستحقاته وصار عليه دين';
+  return when+' كان '+was+' · '+ch;
+}
 function viewHome(){
   var c=lastCalc();
   if(!c) return '<div class="card empty">لا يوجد شهر بعد.</div>';
@@ -502,9 +516,7 @@ function viewHome(){
   var maxAbs=1;ms.forEach(function(m){var p=c.per[m.id];if(p)maxAbs=Math.max(maxAbs,Math.abs(p.close));});
   var rows=ms.filter(function(m){var p=c.per[m.id];return p&&!(p.status==='ended'&&Math.abs(p.close)<0.005);}).map(function(m){
     var p=c.per[m.id]||{close:0};var v=p.close;var w=Math.abs(v)/maxAbs*50;
-    var startV=first&&first.per[m.id]?first.per[m.id].open:0;var d=r2(v-startV);
-    var trend='';
-    if(Math.abs(d)>0.005&&Math.abs(v)>0.005){trend=(v<0&&d<0)?'زاد دينه '+N(d)+' منذ '+shortMonth(first.id):(v<0&&d>0)?'نقص دينه '+N(d)+' منذ '+shortMonth(first.id):(v>0&&d>0)?'زادت مستحقاته '+N(d):'نقصت مستحقاته '+N(d);}
+    var trend=yearTrend(m.id,c);
     var bar=v>=0?'<i style="inset-inline-start:50%;width:'+w+'%;background:var(--pos)"></i>':'<i style="inset-inline-end:50%;width:'+w+'%;background:var(--neg)"></i>';
     return '<a class="mrow" data-n="'+esc(nzName(m.name))+'" href="#member-'+esc(m.id)+'">'+av(m)+'<div><div>'+esc(m.name)+statusPill(m,lastCalc()&&lastCalc().id)+'</div><div class="small muted">'+(trend||'&nbsp;')+'</div></div><div class="amt">'+balPill(v)+'</div></a>';
   }).join('');
@@ -1053,7 +1065,7 @@ function doRestore(data,btn){
   function next(){
     if(i>=n){btn.textContent='تم الاسترجاع';toast('تم استرجاع النسخة');return;}
     btn.textContent='جارٍ الاسترجاع… '+i+' من '+n;
-    ops[i]().then(function(){i++;setTimeout(next,60);},function(e){
+    ops[i]().then(function(){i++;if(i%50===0)setTimeout(next,0);else next();},function(e){
       if(e&&e.code==='resource_exhausted'){setTimeout(next,2000);return;}
       btn.disabled=false;btn.textContent='أكمل الاسترجاع';btn.onclick=function(){btn.disabled=true;btn.onclick=null;next();};toast(errMsg(e));
     });
